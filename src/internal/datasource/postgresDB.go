@@ -272,6 +272,48 @@ func (db *PostgresDatabase) ListFinishedGames(ctx context.Context, playerUUID st
 		playerUUID, domain.FirstPlayerWon, domain.SecondPlayerWon, domain.Draw)
 }
 
+func (db *PostgresDatabase) ListLeaderboard(ctx context.Context, limit int) ([]domain.LeaderboardEntry, error) {
+	var entries []domain.LeaderboardEntry
+	operation := func() error {
+		rows, err := db.pool.Query(ctx, `
+			WITH finished AS (
+				SELECT firstplayer, secondplayer,
+				       CASE gamestate WHEN $1 THEN firstplayer WHEN $2 THEN secondplayer END AS winner
+				FROM games
+				WHERE gamestate IN ($1, $2, $3)
+			), participants AS (
+				SELECT firstplayer AS player_uuid, winner FROM finished
+				UNION ALL
+				SELECT secondplayer AS player_uuid, winner FROM finished
+			), stats AS (
+				SELECT player_uuid,
+				       COUNT(*) FILTER (WHERE player_uuid = winner) AS wins,
+				       COUNT(*) FILTER (WHERE player_uuid IS DISTINCT FROM winner) AS non_wins
+				FROM participants
+				WHERE player_uuid IS NOT NULL
+				GROUP BY player_uuid
+			)
+			SELECT c.uuid, c.name, s.wins::double precision / NULLIF(s.non_wins, 0) AS win_ratio
+			FROM stats s
+			JOIN client c ON c.uuid = s.player_uuid
+			ORDER BY win_ratio DESC NULLS FIRST, c.uuid
+			LIMIT $4`, domain.FirstPlayerWon, domain.SecondPlayerWon, domain.Draw, limit)
+		if err != nil {
+			return err
+		}
+		entries, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.LeaderboardEntry, error) {
+			var entry domain.LeaderboardEntry
+			err := row.Scan(&entry.UserUUID, &entry.Username, &entry.WinRatio)
+			return entry, err
+		})
+		return err
+	}
+	if err := BackoffRetry(ctx, maxAttempts, baseDelay, operation); err != nil {
+		return nil, err
+	}
+	return entries, nil
+}
+
 func (db *PostgresDatabase) listGames(ctx context.Context, query string, args ...any) ([]domain.GameInstance, error) {
 	var games []domain.GameInstance
 	operation := func() error {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"tickTackToe/internal/domain"
 	"tickTackToe/internal/domain/services"
 	"tickTackToe/internal/web/utils/httpresponse"
@@ -192,6 +193,37 @@ func (h *GameHandler) GetGamesHistory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.writeGamesResponse(w, games)
+}
+
+func (h *GameHandler) GetLeaderboard(w http.ResponseWriter, r *http.Request) {
+	playerUUID, ok := requestcontext.UserUUID(r.Context())
+	if !ok || playerUUID == "" {
+		httpresponse.WriteUnauthorized(w)
+		return
+	}
+	limit, err := strconv.Atoi(r.URL.Query().Get("limit"))
+	if err != nil {
+		httpresponse.WriteError(w, domain.ErrInvalidLeaderboardLimit)
+		return
+	}
+	entries, err := h.service.GetLeaderboard(r.Context(), limit)
+	if err != nil {
+		if !errors.Is(err, domain.ErrInvalidLeaderboardLimit) {
+			h.logger.Error("failed to list leaderboard", zap.Error(err))
+		}
+		httpresponse.WriteError(w, err)
+		return
+	}
+	response := make([]LeaderboardEntryResponse, 0, len(entries))
+	for _, entry := range entries {
+		response = append(response, LeaderboardEntryResponse{
+			UUID: entry.UserUUID, Username: entry.Username, WinRatio: entry.WinRatio,
+		})
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		h.logger.Error("failed to write leaderboard response", zap.Error(err))
+	}
 }
 
 func (h *GameHandler) writeGamesResponse(w http.ResponseWriter, games []domain.GameInstance) {

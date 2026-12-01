@@ -254,6 +254,17 @@ func (gs *GameService) GetFinishedGames(ctx context.Context, playerUUID string) 
 	return games, nil
 }
 
+func (gs *GameService) GetLeaderboard(ctx context.Context, limit int) ([]domain.LeaderboardEntry, error) {
+	if limit < 1 {
+		return nil, domain.ErrInvalidLeaderboardLimit
+	}
+	entries, err := gs.Repo.ListLeaderboard(ctx, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list leaderboard: %w", err)
+	}
+	return entries, nil
+}
+
 func (gs *GameService) GetGameStatus(ctx context.Context, gameUUID, playerUUID string) (domain.GameInstance, error) {
 	if playerUUID == "" {
 		return domain.GameInstance{}, domain.ErrGameAccessDenied

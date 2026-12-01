@@ -27,3 +27,9 @@ type UserResponse struct {
 	UUID     string `json:"uuid"`
 	Username string `json:"username"`
 }
+
+type LeaderboardEntryResponse struct {
+	UUID     string   `json:"uuid"`
+	Username string   `json:"username"`
+	WinRatio *float64 `json:"winRatio"`
+}

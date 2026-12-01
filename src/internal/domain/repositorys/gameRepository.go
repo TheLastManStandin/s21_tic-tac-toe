@@ -8,6 +8,7 @@ import (
 type GameRepository interface {
 	ListAvailableGames(ctx context.Context, playerUUID string) ([]domain.GameInstance, error)
 	ListFinishedGames(ctx context.Context, playerUUID string) ([]domain.GameInstance, error)
+	ListLeaderboard(ctx context.Context, limit int) ([]domain.LeaderboardEntry, error)
 
 	SaveGame(
 		ctx context.Context,

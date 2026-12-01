@@ -13,6 +13,7 @@ var ErrCellOccupied = errors.New("cell is already occupied")
 var ErrCantConnectGameWithRobot = errors.New("game against minimax, you cant connect to it")
 var ErrGameAlreadyStarted = errors.New("game already started, you cant connect to it")
 var ErrAlreadyInGame = errors.New("bro you already in game, chill")
+var ErrInvalidLeaderboardLimit = errors.New("limit must be a positive integer")
 
 var ErrInvalidLoginPassword = errors.New("User not found, invalid password or login")
 var ErrEmptyLoginPassword = errors.New("User not found, empty password or login")

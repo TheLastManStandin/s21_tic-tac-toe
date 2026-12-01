@@ -13,6 +13,8 @@ func WriteError(w http.ResponseWriter, err error) {
 
 func ErrorResponse(err error) (int, string) {
 	switch {
+	case errors.Is(err, domain.ErrInvalidLeaderboardLimit):
+		return http.StatusBadRequest, domain.ErrInvalidLeaderboardLimit.Error()
 	case errors.Is(err, domain.ErrGameAccessDenied):
 		return http.StatusForbidden, domain.ErrGameAccessDenied.Error()
 	case errors.Is(err, domain.ErrGameNotFound):

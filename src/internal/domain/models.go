@@ -14,6 +14,12 @@ type GameInstance struct {
 	SecondPlayerUUID string
 }
 
+type LeaderboardEntry struct {
+	UserUUID string
+	Username string
+	WinRatio *float64 // nil when the player has wins and no losses or draws.
+}
+
 type GameState int32
 
 const (
